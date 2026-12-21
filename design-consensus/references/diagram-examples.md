@@ -13,11 +13,18 @@
 
 同一组图保持颜色、线型和图例的含义一致。需要强调的对象由本次评审问题决定。上表的公开链接供查看示例，画法可直接按表中说明使用。
 
-先摆节点，再连线。同层对齐，留出均匀间距，优先直线和短直角线；跨图长回线或交叉太多时重排，必要时按业务阶段拆图。用淡色承载背景，一种强调色突出本图关注的变化，颜色同时配合形状、标签或线型。将范例中的布局用于 Markdown 内嵌的 Mermaid 图。泳道流程图用 flowchart，每个服务用一个命名的 subgraph 包住它负责的步骤。需要展开调用和返回顺序时，另用 sequenceDiagram。布局过密时按场景拆图。可以直接使用已有预览检查标签和连线；缺少预览时，核对节点归属、连线方向及分支条件后直接交付 Markdown。
+所有 flowchart 默认使用下例围栏内的 YAML 配置。curve: step 指定直角折线，nodeSpacing 和 rankSpacing 控制节点与层级间距。自动布局仍可能交叉，先摆节点，再连线。节点只写动作或判断，复杂条件紧邻图展开。同层对齐，留出均匀间距，优先直线和短直角线；跨图长回线或交叉太多时重排，必要时按业务阶段拆图。用淡色承载背景，一种强调色突出本图关注的变化，颜色同时配合形状、标签或线型。将范例中的布局用于 Markdown 内嵌的 Mermaid 图。泳道流程图用 flowchart，每个服务用一个命名的 subgraph 包住它负责的步骤。需要展开调用和返回顺序时，另用 sequenceDiagram。布局过密时按场景拆图。可以直接使用已有预览检查标签和连线；缺少预览时，核对节点归属、连线方向及分支条件后直接交付 Markdown。
 
 例如，“发放已批准的电子凭证”即使没有分支，也有一条需要核对的业务主线。下面按服务分组，交接点标明交付的内容。
 
 ```mermaid
+---
+config:
+  flowchart:
+    curve: step
+    nodeSpacing: 40
+    rankSpacing: 50
+---
 flowchart LR
     subgraph approval["审批服务"]
         A["审批通过"] --> B["登记发放请求"]
@@ -35,19 +42,28 @@ flowchart LR
 假设当前订单由部门主管审批，本次新增规则：金额超过 1 万元的订单，主管审批通过后还需财务审批。下图画的是改造后的流程；黄色节点为本次代码修改，带“现有”标签的步骤沿用原逻辑。示例中的名称和金额仅用于说明画法，实际出图时使用当前项目的业务名称和已确认规则。
 
 ```mermaid
+---
+config:
+  flowchart:
+    curve: step
+    nodeSpacing: 40
+    rankSpacing: 50
+---
 flowchart TD
     A["现有：员工提交订单"] --> B["现有：部门主管审批"]
     B -->|主管拒绝| C["现有：订单审批不通过"]
     B -->|主管通过| D{"本次修改：判断订单金额"}
     D -->|金额不超过 1 万元| E["现有：订单审批通过，进入采购"]
     D -->|金额超过 1 万元| F["本次新增：财务审批"]
-    F -->|财务通过| E
-    F -->|财务拒绝| C
+    F -->|财务通过| G["现有：订单审批通过，进入采购"]
+    F -->|财务拒绝| H["现有：订单审批不通过"]
+    classDef existing fill:#f1f5f9,stroke:#64748b,color:#1e293b
+    class A,B,C,E,G,H existing
     classDef changed fill:#fff3cd,stroke:#b7791f,stroke-width:2px;
     class D,F changed;
 ```
 
-此例突出运行流程中的代码改动。若图画的是上线操作，节点应明确写“本次配置：将某项设置为某值”或“本次刷数据：将符合条件的记录改为某状态”，再接上沿用的现有处理，不把上线动作画成每次请求都执行的步骤。
+两处拒绝各自就近结束，同名终点表示相同业务结果，避免从财务审批拉长线回接主管分支。若图画的是上线操作，节点应明确写“本次配置：将某项设置为某值”或“本次刷数据：将符合条件的记录改为某状态”，再接上沿用的现有处理，不把上线动作画成每次请求都执行的步骤。
 
 ## 本地 Mermaid 画法
 
@@ -58,6 +74,13 @@ flowchart TD
 C4 按系统上下文、容器、组件、代码逐层展开。部署图是补充视图。容器层展示应用服务和数据存储，组件层展开一个服务内部的职责。服务内的库和状态管理模块放入所属服务边界。以下使用 flowchart 表达 C4 组件层的含义。箭头从使用方指向被依赖方，标明用途。
 
 ```mermaid
+---
+config:
+  flowchart:
+    curve: step
+    nodeSpacing: 40
+    rankSpacing: 50
+---
 flowchart LR
     caller["申请端"]
     subgraph voucherService["凭证服务"]
@@ -68,6 +91,9 @@ flowchart LR
         entry -->|保存发放结果| records
     end
     caller -->|提交凭证申请| entry
+    classDef module fill:#e0f2fe,stroke:#0369a1,color:#0c4a6e
+    class entry,rules,records module
+    style voucherService fill:#f8fafc,stroke:#64748b
 ```
 
 总体图只展开本次涉及的服务和数据存储。需要讨论内部职责时，再使用上述局部图。同一组图使用一致的对象名称。
